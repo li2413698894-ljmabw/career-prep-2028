@@ -7,7 +7,7 @@ const out=resolve(process.argv[2]||resolve(root,'dist'));
 const date=process.env.BUILD_DATE||chinaDate();
 const dateInfo={generatedDate:date,timezone:'Asia/Shanghai',start:START,end:END,today:planFor(date),week:date>=START&&date<=END?plansForWeek(weekOf(date)):[]};
 const [template,css,planner,app]=await Promise.all(['index.html','style.css','plan.mjs','app.js'].map(f=>readFile(resolve(root,'src',f),'utf8')));
-const script=planner.replace(/^export\s+/gm,'')+'\n;\n'+app;
+const script='(()=>{\n'+planner.replace(/^export\s+/gm,'')+'\n;\n'+app+'\n})();';
 if(/<\/script/i.test(script))throw Error('Unsafe script terminator');
 const html=template.replace('/*APP_STYLE*/',()=>css).replace('/*APP_BUILD*/',()=>JSON.stringify(dateInfo).replaceAll('<','\\u003c')).replace('/*APP_SCRIPT*/',()=>script);
 await mkdir(out,{recursive:true});
