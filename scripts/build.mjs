@@ -1,0 +1,17 @@
+import {readFile,mkdir,writeFile} from 'node:fs/promises';
+import {resolve,dirname} from 'node:path';
+import {fileURLToPath} from 'node:url';
+import {chinaDate,planFor,plansForWeek,weekOf,START,END} from '../src/plan.mjs';
+const root=resolve(dirname(fileURLToPath(import.meta.url)),'..');
+const out=resolve(process.argv[2]||resolve(root,'dist'));
+const date=process.env.BUILD_DATE||chinaDate();
+const dateInfo={generatedDate:date,timezone:'Asia/Shanghai',start:START,end:END,today:planFor(date),week:date>=START&&date<=END?plansForWeek(weekOf(date)):[]};
+const [template,css,planner,app]=await Promise.all(['index.html','style.css','plan.mjs','app.js'].map(f=>readFile(resolve(root,'src',f),'utf8')));
+const script=planner.replace(/^export\s+/gm,'')+'\n;\n'+app;
+if(/<\/script/i.test(script))throw Error('Unsafe script terminator');
+const html=template.replace('/*APP_STYLE*/',()=>css).replace('/*APP_BUILD*/',()=>JSON.stringify(dateInfo).replaceAll('<','\\u003c')).replace('/*APP_SCRIPT*/',()=>script);
+await mkdir(out,{recursive:true});
+await writeFile(resolve(out,'index.html'),html);
+await writeFile(resolve(out,'daily-plan.json'),JSON.stringify(dateInfo,null,2)+'\n');
+await writeFile(resolve(out,'.nojekyll'),'');
+console.log('Built',date,'for',out);
